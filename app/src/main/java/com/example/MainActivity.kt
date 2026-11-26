@@ -199,7 +199,8 @@ fun TrustNetApp(viewModel: TrustNetViewModel) {
                         selectedOption = selectedQuizOption,
                         isAnswered = isQuizAnswered,
                         onAnswer = { viewModel.answerQuiz(it) },
-                        onNextQuestion = { viewModel.nextQuizQuestion() }
+                        onNextQuestion = viewModel::nextQuizQuestion,
+                        onRestart = viewModel::restartQuiz
                     )
 
                     Screen.TRUST_HELP -> TrustHelpScreen()
@@ -261,7 +262,11 @@ fun TrustNetApp(viewModel: TrustNetViewModel) {
 
             // User Authentication Modal (Sign In / Register)
             if (showAuthModal) {
+                val registrationPending by viewModel.registrationPending.collectAsState()
+                val registrationError by viewModel.registrationError.collectAsState()
                 AuthModal(
+                    registrationPending = registrationPending,
+                    registrationError = registrationError,
                     onDismiss = { viewModel.setAuthModalVisible(false) },
                     onLogin = { email, pass -> viewModel.login(email, pass) },
                     onRegister = { name, email, pass -> viewModel.register(name, email, pass) },

@@ -12,6 +12,8 @@ import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
+internal class TrustNetHttpException(val status: Int) : IOException()
+
 class NeonDatabaseClient {
     @Volatile private var token: String? = null
     private val httpClient = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build()
@@ -29,7 +31,7 @@ class NeonDatabaseClient {
                 .method(method, body?.toString()?.toRequestBody(json))
             sessionToken?.let { request.header("Authorization", "Bearer $it") }
             httpClient.newCall(request.build()).execute().use { response ->
-                if (!response.isSuccessful) throw IOException("TrustNet API HTTP ${response.code}")
+                if (!response.isSuccessful) throw TrustNetHttpException(response.code)
                 JSONObject(response.body?.string() ?: throw IOException("Empty response"))
             }
         }

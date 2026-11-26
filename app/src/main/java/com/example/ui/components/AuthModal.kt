@@ -31,6 +31,8 @@ fun AuthModal(
     onDismiss: () -> Unit,
     onLogin: (email: String, pass: String) -> Unit,
     onRegister: (name: String, email: String, pass: String) -> Unit,
+    registrationPending: Boolean = false,
+    registrationError: String? = null,
 ) {
     var isSignUpTab by remember { mutableStateOf(false) }
 
@@ -227,22 +229,37 @@ fun AuthModal(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                if (isSignUpTab && errorMessage == null && registrationError != null) {
+                    Text(registrationError, color = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.height(8.dp))
+                }
+
                 // Primary Submit Button with Charcoal / Dark minimal theme
                 Button(
+                    enabled = !registrationPending,
                     onClick = {
                         if (emailInput.isBlank() || passInput.isBlank()) {
                             errorMessage = "Vui lòng nhập đầy đủ email và mật khẩu."
                             return@Button
                         }
                         if (isSignUpTab) {
-                            if (passInput.length < 8) {
-                                errorMessage = "Mật khẩu phải có ít nhất 8 ký tự."
+                            if (emailInput.trim().length > 254 || !android.util.Patterns.EMAIL_ADDRESS.matcher(emailInput.trim()).matches()) {
+                                errorMessage = "Vui lòng nhập địa chỉ email hợp lệ."
+                                return@Button
+                            }
+                            if (passInput.length !in 8..256) {
+                                errorMessage = "Mật khẩu phải có từ 8 đến 256 ký tự."
                                 return@Button
                             }
                             if (nameInput.isBlank()) {
                                 errorMessage = "Vui lòng nhập tên của bạn."
                                 return@Button
                             }
+                            if (nameInput.trim().length > 120) {
+                                errorMessage = "Tên tối đa 120 ký tự."
+                                return@Button
+                            }
+                            errorMessage = null
                             onRegister(nameInput.trim(), emailInput.trim(), passInput)
                         } else {
                             onLogin(emailInput.trim(), passInput)
@@ -259,7 +276,11 @@ fun AuthModal(
                         .testTag("auth_submit_button")
                 ) {
                     Text(
-                        text = if (isSignUpTab) "Hoàn tất đăng ký" else "Đăng nhập ngay",
+                        text = when {
+                            registrationPending -> "Đang tạo tài khoản…"
+                            isSignUpTab -> "Hoàn tất đăng ký"
+                            else -> "Đăng nhập ngay"
+                        },
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )

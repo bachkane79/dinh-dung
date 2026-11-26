@@ -196,47 +196,7 @@ class TrustNetRepository(
     )
 
     // Quiz Questions for TrustLab
-    val quizQuestions = listOf(
-        QuizQuestion(
-            id = 1,
-            title = "Tin nhắn trúng thưởng bất ngờ",
-            situationText = "Bạn nhận được tin nhắn SMS: 'Chúc mừng bạn trúng học bổng toàn phần và phần thưởng 10.000.000đ. Nhấp vào link bit.ly/hocbong-2026 và nhập OTP để nhận tiền ngay trong 30 phút'. Bạn sẽ làm gì?",
-            options = listOf(
-                "A. Nhấp vào link và nhập thông tin để không bỏ lỡ học bổng",
-                "B. Không nhấp vào link, chụp màn hình gửi TrustNet kiểm tra và cảnh báo bạn bè",
-                "C. Chuyển tiếp tin nhắn cho người thân nhờ họ nhận hộ",
-                "D. Nhắn tin lại số điện thoại đó hỏi xem văn phòng ở đâu"
-            ),
-            correctIndex = 1,
-            explanation = "Chính xác! Các thông báo kèm đường link rút gọn (bit.ly, tinyurl...) và hối thúc nhập mã OTP đều là dấu hiệu lừa đảo kinh điển. Tuyệt đối không nhấp link và không cung cấp OTP cho bất kỳ ai!"
-        ),
-        QuizQuestion(
-            id = 2,
-            title = "Cuộc gọi video Deepfake",
-            situationText = "Bạn nhận cuộc gọi video từ tài khoản của một người bạn thân. Hình ảnh giật nhẹ, khẩu hình miệng không khớp tiếng, người bạn hối hả nhờ bạn chuyển khoản gấp 2 triệu để thanh toán viện phí vì tài khoản đang lỗi. Bạn làm gì?",
-            options = listOf(
-                "A. Chuyển tiền ngay vì đã nhìn thấy mặt bạn mình",
-                "B. Cúp máy ngay và gọi điện thoại trực tiếp qua SIM thường hoặc hỏi câu hỏi bí mật",
-                "C. Nhắn tin hỏi số tài khoản rồi chuyển một nửa tiền",
-                "D. Đăng lên Facebook hỏi mọi người xem bạn ấy có bị ốm thật không"
-            ),
-            correctIndex = 1,
-            explanation = "Xuất sắc! Kẻ gian dùng công nghệ Deepfake hoán đổi khuôn mặt và nhại giọng nói. Để kiểm chứng, hãy gọi điện trực tiếp qua sóng di động thông thường hoặc hỏi những thông tin chỉ hai bạn biết."
-        ),
-        QuizQuestion(
-            id = 3,
-            title = "Yêu cầu quyền ứng dụng",
-            situationText = "Bạn tải một ứng dụng 'Chỉnh sửa ảnh anime' trên trang web trôi nổi. Khi mở app, ứng dụng yêu cầu cấp quyền: 'Đọc và gửi tin nhắn SMS', 'Truy cập danh bạ', 'Quyền trợ năng (Accessibility)'. Bạn xử lý sao?",
-            options = listOf(
-                "A. Cấp toàn bộ quyền để app chạy mượt mà",
-                "B. Từ chối cấp quyền lạ và gỡ cài đặt ứng dụng ngay lập tức",
-                "C. Chỉ từ chối quyền danh bạ, còn lại cho phép",
-                "D. Cấp quyền rồi tắt mạng đi"
-            ),
-            correctIndex = 1,
-            explanation = "Rất chuẩn! Một ứng dụng chỉnh sửa ảnh không bao giờ cần quyền đọc tin nhắn SMS hay Accessibility. Đây là ứng dụng chứa mã độc gián điệp nhằm đánh cắp mã OTP giao dịch ngân hàng."
-        )
-    )
+    val quizQuestions = trustLabQuestions
 
     // Media Articles
     val mediaArticles = listOf(
@@ -363,14 +323,20 @@ class TrustNetRepository(
 
     suspend fun login(email: String, password: String): Boolean = authenticate(email, password)
 
-    suspend fun register(name: String, email: String, password: String): Boolean =
-        authenticate(email, password, name)
+    suspend fun register(name: String, email: String, password: String, onFailure: (Exception) -> Unit = {}): Boolean =
+        authenticate(email, password, name, onFailure)
 
-    private suspend fun authenticate(email: String, password: String, name: String? = null): Boolean =
+    private suspend fun authenticate(email: String, password: String, name: String? = null, onFailure: (Exception) -> Unit = {}): Boolean =
         accountMutex.withLock {
-            val ok = attempt {
+            val ok = try {
                 _currentUser.value = neonClient.authenticate(email, password, name)
                 _scanHistory.value = emptyList()
+                true
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                onFailure(error)
+                false
             }
             if (ok) {
                 val loaded = attempt { _scanHistory.value = neonClient.getScanHistory() }

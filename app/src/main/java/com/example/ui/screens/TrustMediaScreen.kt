@@ -19,6 +19,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,6 +38,8 @@ fun TrustMediaScreen(
     onArticleClick: (MediaArticle) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     var selectedCategory by remember { mutableStateOf("Tất cả") }
     val categories = listOf("Tất cả", "Góc cảnh báo", "Cẩm nang", "Tin tức")
 
@@ -48,6 +53,29 @@ fun TrustMediaScreen(
         contentPadding = PaddingValues(horizontal = 22.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Kênh chính thức của TrustNet", style = MaterialTheme.typography.titleMedium)
+                    listOf(
+                        "Website TrustNet" to "https://trust-net-m-i-hrvt.vercel.app/",
+                        "Fanpage Facebook" to "https://www.facebook.com/profile.php?id=61594860661226"
+                    ).forEach { (title, url) ->
+                        OutlinedButton(
+                            onClick = {
+                                try {
+                                    uriHandler.openUri(url)
+                                } catch (_: IllegalArgumentException) {
+                                    Toast.makeText(context, "Thiết bị chưa mở được liên kết.", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(title) }
+                    }
+                }
+            }
+        }
+
         // 1. Minimal Category Filter Pills
         item {
             Row(

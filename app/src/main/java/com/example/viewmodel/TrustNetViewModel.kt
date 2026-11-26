@@ -72,7 +72,7 @@ class TrustNetViewModel(
     private val _quizCurrentIndex = MutableStateFlow(0)
     val quizCurrentIndex: StateFlow<Int> = _quizCurrentIndex.asStateFlow()
 
-    private val _quizScore = MutableStateFlow(100)
+    private val _quizScore = MutableStateFlow(0)
     val quizScore: StateFlow<Int> = _quizScore.asStateFlow()
 
     private val _selectedQuizOption = MutableStateFlow<Int?>(null)
@@ -172,6 +172,8 @@ class TrustNetViewModel(
     }
 
     fun setAuthModalVisible(visible: Boolean) {
+        if (_registrationPending.value) return
+        _registrationError.value = null
         _showAuthModal.value = visible
     }
 
@@ -187,14 +189,33 @@ class TrustNetViewModel(
         }
     }
 
+    private val _registrationPending = MutableStateFlow(false)
+    val registrationPending = _registrationPending.asStateFlow()
+    private val _registrationError = MutableStateFlow<String?>(null)
+    val registrationError = _registrationError.asStateFlow()
+
     fun register(name: String, email: String, pass: String) {
+        if (_registrationPending.value) return
+        _registrationPending.value = true
+        _registrationError.value = null
         viewModelScope.launch {
-            val ok = repository.register(name, email, pass)
-            if (ok) {
-                _showAuthModal.value = false
-                _activeScanResult.value = null
-                showToast("Đã tạo tài khoản.")
-            } else showToast("Đăng ký thất bại. Kiểm tra thông tin hoặc thử email khác.")
+            try {
+                val ok = repository.register(name, email, pass) { error ->
+                    _registrationError.value = when ((error as? com.example.data.TrustNetHttpException)?.status) {
+                        409 -> "Email này đã có tài khoản. Hãy chuyển sang Đăng nhập."
+                        400 -> "Kiểm tra tên, email và độ dài mật khẩu."
+                        null -> "Không kết nối được máy chủ TrustNet. Vui lòng thử lại sau."
+                        else -> "Máy chủ chưa tạo được tài khoản. Vui lòng thử lại sau."
+                    }
+                }
+                if (ok) {
+                    _showAuthModal.value = false
+                    _activeScanResult.value = null
+                    showToast("Đã tạo tài khoản.")
+                }
+            } finally {
+                _registrationPending.value = false
+            }
         }
     }
 
@@ -313,17 +334,17 @@ class TrustNetViewModel(
     }
 
     fun nextQuizQuestion() {
-        val nextIdx = _quizCurrentIndex.value + 1
-        if (nextIdx < repository.quizQuestions.size) {
-            _quizCurrentIndex.value = nextIdx
-            _selectedQuizOption.value = null
-            _isQuizAnswered.value = false
-        } else {
-            _quizCurrentIndex.value = 0
-            _selectedQuizOption.value = null
-            _isQuizAnswered.value = false
-            showToast("Chúc mừng bạn đã hoàn thành bài kiểm tra kỹ năng an toàn số!")
-        }
+        if (!_isQuizAnswered.value) return
+        _quizCurrentIndex.value += 1
+        _selectedQuizOption.value = null
+        _isQuizAnswered.value = false
+    }
+
+    fun restartQuiz() {
+        _quizCurrentIndex.value = 0
+        _quizScore.value = 0
+        _selectedQuizOption.value = null
+        _isQuizAnswered.value = false
     }
 
     fun selectCareSituation(item: CareSituationItem?) {
