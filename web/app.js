@@ -1,6 +1,25 @@
 import data from './data.js';
 import guides from './guides.js';
 const app = document.querySelector('#app');
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', event => {
+ event.preventDefault();
+ installPrompt = event;
+ const button = document.querySelector('#install-app');
+ if(button) button.hidden = false;
+});
+window.addEventListener('appinstalled', () => {
+ installPrompt = null;
+ const button = document.querySelector('#install-app');
+ if(button) button.hidden = true;
+});
+document.addEventListener('click', async event => {
+ if(!event.target.closest('#install-app') || !installPrompt) return;
+ const prompt = installPrompt;
+ installPrompt = null;
+ event.target.closest('#install-app').hidden = true;
+ try { await prompt.prompt(); await prompt.userChoice; } catch(error) { console.warn(error); }
+});
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
@@ -34,7 +53,7 @@ const feature = ([id,caption,tag,start,end,soft]) =>
  '<a class="feature" href="#'+id+'" style="--start:'+start+';--end:'+end+';--soft:'+soft+'"><div class="feature-top"><span class="feature-icon">'+icon(id)+'</span><span class="feature-tag">'+tag+'</span></div><strong>'+titles[id]+'</strong><small>'+caption+'</small></a>';
 const community = (id,image,title,description) =>
  '<a class="community" href="#'+id+'"><img src="./'+image+'" alt=""><span><strong>'+title+'</strong><small>'+description+'</small></span>'+icon('next')+'</a>';
-const screenTitle = {...titles,home:'TrustNet',team:'Xung Kích Số',history:'Lịch sử',notifications:'Thông báo',profile:'Hồ sơ',install:'Cài trên iPhone',gemini:'Hồ sơ',auth:'Hồ sơ',report:'Báo cáo sự cố'};
+const screenTitle = {...titles,home:'TrustNet',team:'Xung Kích Số',history:'Lịch sử',notifications:'Thông báo',profile:'Hồ sơ',install:'Cài ứng dụng',gemini:'Hồ sơ',auth:'Hồ sơ',report:'Báo cáo sự cố'};
 let quiz = read('trustnet.quiz', {index:0,score:0,selected:null});
 let geminiKey = '';
 let account = null;
@@ -72,7 +91,7 @@ const routes = {
  home: () => '<section class="hero"><div class="hero-row"><div><span class="hero-tag">'+icon('shield')+'TRỢ LÝ AN TOÀN SỐ</span><h1>Không gian số an toàn<br>bắt đầu từ bạn!</h1></div><img src="./hero.jpg" alt="Linh vật TrustNet"></div><a class="quick" href="#check" data-dialog="quick">'+icon('check')+'<span>Dán link, tin nhắn hoặc SĐT kiểm tra...</span><b>'+icon('next')+'</b></a></section><div class="section-title"><h2>Giải pháp an toàn số</h2><span>Đầy đủ &amp; Miễn phí</span></div><div class="grid">'+tiles.map(feature).join('')+'</div><h2 class="community-title">Cộng đồng &amp; Truyền thông</h2>'+community('media','media.jpg','TrustNet Media','Cổng thông tin &amp; thủ đoạn mới')+community('team','team.jpg','Xung Kích Số','Tình nguyện an toàn số'),
  notifications: () => hiddenTitle('Thông báo')+'<section class="card status-row"><div><h2>Bản tin An toàn số</h2><p>Đồng bộ thời gian thực từ Neon Cloud</p></div><span class="chip">Ngoại tuyến</span></section>'+(cloudAlerts.length?cloudAlerts.map(x=>'<section class="card"><h2>'+esc(x.title)+'</h2><p>'+esc(x.summary)+'</p><small>'+esc(x.tag)+' • '+esc(x.time_ago)+'</small></section>').join(''):empty('alerts','Chưa có thông báo','Các cảnh báo từ Neon Cloud sẽ hiện ở đây.')),
 
- install: () => '<h1>Cài TrustNet trên iPhone</h1><ol><li>Mở bản web này bằng Safari.</li><li>Chọn Chia sẻ → Thêm vào màn hình chính.</li><li>Bật Mở dưới dạng ứng dụng web nếu có, rồi nhấn Thêm.</li></ol>',
+ install: () => '<h1>Cài TrustNet trên điện thoại</h1><section class="card"><h2>Android</h2><p>Mở trang này bằng Chrome, nhấn nút bên dưới nếu có, hoặc mở menu ⋮ → Cài đặt ứng dụng / Thêm vào màn hình chính → Cài đặt.</p><button id="install-app" class="button" '+(installPrompt?'':'hidden')+'>Cài TrustNet</button><p>Sau khi cài, mở TrustNet từ biểu tượng ngoài màn hình chính.</p></section><section class="card"><h2>iPhone</h2><ol><li>Mở bản web này bằng Safari.</li><li>Chọn Chia sẻ → Thêm vào màn hình chính.</li><li>Bật Mở dưới dạng ứng dụng web nếu có, rồi nhấn Thêm.</li></ol></section>',
  lab: () => {
   const q = data.quiz[quiz.index];
   if (!q) return '<h1>Hoàn thành TrustLab</h1><section class="card"><p>Bạn trả lời đúng '+quiz.score+'/'+data.quiz.length+' câu.</p><button id="restart">Làm lại</button></section>';
