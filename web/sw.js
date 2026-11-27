@@ -1,4 +1,4 @@
-const cacheName='trustnet-web-v5';
+const cacheName='trustnet-web-v6';
 const files=['./','./index.html','./style.css','./app.js','./data.js','./guides.js','./manifest.webmanifest','./icon.png','./hero.jpg','./lab.jpg','./care.jpg','./media.jpg','./ai.jpg','./team.jpg'];
 self.addEventListener('install', event => event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files))));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('trustnet-web-')&&key!==cacheName).map(key=>caches.delete(key))))));

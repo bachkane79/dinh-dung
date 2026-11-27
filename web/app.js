@@ -250,8 +250,22 @@ app.addEventListener('submit',async e=>{
    const mode=e.submitter?.value||'login';
    const body=Object.fromEntries(fields);
    if(mode==='register'&&!body.name.trim()) throw Error('Vui lòng nhập tên.');
-   const res=await fetch(androidApi+'/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-   if(!res.ok) throw Error(res.status===409?'Email đã có tài khoản.':'Chưa thể xác thực tài khoản.');
+   let res;
+   try{
+    res=await fetch(androidApi+'/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   }catch{
+    throw Error('Không kết nối được máy chủ TrustNet. Kiểm tra mạng và thử lại.');
+   }
+   if(!res.ok){
+    const failure=await res.json().catch(()=>({}));
+    if(res.status===409) throw Error('Email đã có tài khoản. Hãy chọn Đăng nhập.');
+    if(res.status===401&&failure.error==='invalid_credentials') throw Error('Email hoặc mật khẩu không đúng. Nếu chưa có tài khoản, hãy chọn Đăng ký.');
+    if(res.status===400&&failure.error==='invalid_credentials') throw Error('Email không hợp lệ hoặc mật khẩu phải có từ 8 đến 256 ký tự.');
+    if(res.status===400&&failure.error==='invalid_name') throw Error('Tên đăng ký phải có từ 1 đến 120 ký tự.');
+    if(res.status===404||res.status===405) throw Error('API đăng nhập chưa được triển khai đúng trên máy chủ (HTTP '+res.status+').');
+    if(res.status>=500) throw Error('Dịch vụ tài khoản đang lỗi (HTTP '+res.status+'). Cần kiểm tra cấu hình Neon và nhật ký máy chủ.');
+    throw Error('Chưa thể xác thực tài khoản (HTTP '+res.status+').');
+   }
    account=await res.json();cloudHistory=[];try{await refreshHistory();}catch{status.textContent='Đã đăng nhập nhưng chưa tải được lịch sử.';return;}render();return;
   }
   const kind=form.dataset.kind;

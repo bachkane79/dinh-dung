@@ -1,0 +1,11 @@
+{
+  "name": "trustnet-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node --check server/index.mjs && node --check netlify/functions/api.mjs && node --check web/app.js"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
+  }
+}

@@ -28,6 +28,8 @@ TrustCheck phân tích dấu hiệu từ link, tin nhắn, số điện thoại 
 
 Import repo này vào Netlify, chọn nhánh production `main` và giữ Base directory ở gốc repo. `netlify.toml` xuất bản thư mục `web/` và gắn Node.js Function vào `/api/*`.
 
+Netlify cài dependency từ `package.json` và `package-lock.json` ở gốc repo, rồi chạy `npm run build`. Dependency `pg` phải nằm ở gốc để được đóng gói cùng Function; chỉ cài trong `server/` sẽ làm API lỗi `ERR_MODULE_NOT_FOUND` khi khởi động. Cấu hình `external_node_modules = ["pg"]` giữ nguyên gói PostgreSQL trong artifact của Function.
+
 1. Đặt `NEON_CONNECTION_STRING` và `GEMINI_API_KEY` trong Environment variables với phạm vi Functions. Dùng thông tin mới nếu giá trị cũ từng được chia sẻ.
 2. Áp dụng `server/schema.sql` trên branch Neon muốn dùng, hoặc chạy `node --env-file=.env index.mjs --migrate` từ thư mục `server/` sau khi cài dependency. Kiểm tra schema và sao lưu trước khi chạy trên dữ liệu hiện có.
 3. Deploy và mở `/api/health` để kiểm tra Neon. Thử đăng ký, đăng nhập, phân tích bằng Gemini và mở lịch sử từ một phiên đăng nhập khác.
