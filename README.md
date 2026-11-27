@@ -17,6 +17,8 @@ Mặc định API lắng nghe trên `127.0.0.1:8787`. Kiểm tra bằng `GET /he
 
 ## Chạy Android
 
+Nhánh `android` giữ mã nguồn và bản build Android riêng. Cấu hình mặc định dùng API HTTPS `https://trustnet-ios.netlify.app/api`, cùng backend Neon với bản iPhone. Khi test trên điện thoại thật, không dùng địa chỉ `10.0.2.2` của máy giả lập. Sau khi đổi URL API, cần build và cài lại APK; APK cũ không tự nhận cấu hình mới.
+
 Mở thư mục gốc bằng Android Studio với Gradle 9.3.1 và SDK 36.1. Trình giả lập dùng `http://10.0.2.2:8787`. Với thiết bị qua USB, chạy `adb reverse tcp:8787 tcp:8787`, đặt `TRUSTNET_API_URL=http://127.0.0.1:8787` trong `.env` ở thư mục gốc rồi build lại. Bản phát hành cần URL HTTPS của API và thông tin ký release. Dùng `gradle testDebugUnitTest assembleDebug` để test và build.
 
 Nhập khóa Gemini trong Cá nhân để bật phân tích trong phiên hiện tại. Khi thử nghiệm cục bộ có thể đặt `GEMINI_API_KEY` trong `.env` Android. Khóa cấu hình lúc build có thể đọc được từ APK, vì vậy hãy để trống khi phân phối. Ứng dụng ưu tiên Gemini 2.5 Flash-Lite, dùng 3.1 Flash-Lite khi khóa không có quyền dùng 2.5.
